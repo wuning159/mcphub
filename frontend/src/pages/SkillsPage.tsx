@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { GitHubIcon } from '@/components/icons/GitHubIcon';
+import SkillBatchImportDialog from '@/components/SkillBatchImportDialog';
 import SkillFileBrowser from '@/components/SkillFileBrowser';
 import SkillPublicationForm from '@/components/SkillPublicationForm';
 import { skillPublicationStatus } from '@/utils/skillPublication';
@@ -409,6 +411,8 @@ function SkillManager() {
   const [searchError, setSearchError] = useState('');
   const [results, setResults] = useState<SkillSearchResult[]>();
   const [importTarget, setImportTarget] = useState<SkillImport>();
+  const [batchDialog, setBatchDialog] = useState<'open' | 'pending'>();
+  const canBatchImport = import.meta.env.DEV && isAdmin;
   const [removal, setRemoval] = useState<HostedSkill>();
 
   useEffect(() => {
@@ -487,15 +491,29 @@ function SkillManager() {
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <h1 className="hub-h1">{t('skills.title')}</h1>
         {canImport && (
-          <button
-            type="button"
-            className="hub-btn primary"
-            disabled={busy || loading}
-            onClick={() => setImportTarget({})}
-          >
-            <Plus size={14} aria-hidden="true" />
-            {t('skills.manualImport')}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            {canBatchImport && (
+              <button
+                type="button"
+                className="hub-btn"
+                aria-haspopup="dialog"
+                disabled={busy}
+                onClick={() => setBatchDialog('open')}
+              >
+                <GitHubIcon width={14} height={14} aria-hidden="true" />
+                {t('skills.batch.title')}
+              </button>
+            )}
+            <button
+              type="button"
+              className="hub-btn primary"
+              disabled={busy || loading}
+              onClick={() => setImportTarget({})}
+            >
+              <Plus size={14} aria-hidden="true" />
+              {t('skills.manualImport')}
+            </button>
+          </div>
         )}
       </header>
       <div
@@ -864,6 +882,12 @@ function SkillManager() {
   return (
     <div className="skills-workspace">
       {id ? detail : catalog}
+      {canBatchImport && batchDialog && (
+        <SkillBatchImportDialog
+          open={batchDialog === 'open'}
+          onClose={(pending) => setBatchDialog(pending ? 'pending' : undefined)}
+        />
+      )}
       {importTarget && (
         <SkillImportDialog
           target={importTarget}
